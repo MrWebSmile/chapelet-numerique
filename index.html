@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1120">
+<meta name="description" content="Chapelet numérique : les mystères du rosaire du jour, perle par perle.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chapelet">
+<style>:root{color-scheme:light dark}html,body{margin:0}</style>
+<title>Chapelet numérique</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+  /* Layout: une colonne étroite pensée pour le pouce. L'anneau de perles et le bouton restent à la même place, seul le texte de la prière change dessous. */
+  :root {
+    --bg: #ECEEF3;
+    --surface: #F8F9FB;
+    --fg: #1A2036;
+    --muted: #596079;
+    --line: #D4D8E3;
+    --line-strong: #A9B0C4;
+    --on-accent: #FFFFFF;
+    --accent-joyeux: #8F5F10;
+    --accent-lumineux: #2A64A3;
+    --accent-douloureux: #A3303F;
+    --accent-glorieux: #1F7A66;
+    --accent: var(--accent-joyeux);
+    --ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Spectral", Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0D1120;
+      --surface: #161B2E;
+      --fg: #E9EBF3;
+      --muted: #9BA2BA;
+      --line: #2A3150;
+      --line-strong: #4A5378;
+      --on-accent: #0D1120;
+      --accent-joyeux: #E3AD4E;
+      --accent-lumineux: #74AAE8;
+      --accent-douloureux: #E4778A;
+      --accent-glorieux: #5CC7AA;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0D1120;
+    --surface: #161B2E;
+    --fg: #E9EBF3;
+    --muted: #9BA2BA;
+    --line: #2A3150;
+    --line-strong: #4A5378;
+    --on-accent: #0D1120;
+    --accent-joyeux: #E3AD4E;
+    --accent-lumineux: #74AAE8;
+    --accent-douloureux: #E4778A;
+    --accent-glorieux: #5CC7AA;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--ui);
+    font-size: 16px;
+    padding-block: 20px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .app { max-width: 30rem; margin: 0 auto; display: grid; gap: 20px; }
+  .app[data-series="joyeux"] { --accent: var(--accent-joyeux); }
+  .app[data-series="lumineux"] { --accent: var(--accent-lumineux); }
+  .app[data-series="douloureux"] { --accent: var(--accent-douloureux); }
+  .app[data-series="glorieux"] { --accent: var(--accent-glorieux); }
+
+  button { font-family: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  header { display: grid; gap: 6px; }
+  .date { margin: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font: 500 clamp(1.7rem, 7vw, 2.1rem)/1.1 var(--serif); text-wrap: balance; }
+  .today {
+    font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--on-accent); background: var(--accent); padding: 4px 10px; border-radius: 99px;
+  }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .tab { appearance: none; border: 0; background: transparent; color: var(--muted); padding: 9px 2px 8px; border-radius: 10px; font-size: 13px; font-weight: 500; display: grid; gap: 2px; justify-items: center; min-width: 0; }
+  .tab small { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; font-weight: 500; opacity: .85; }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+
+  .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .seg { height: 6px; border-radius: 3px; background: var(--line); }
+  .seg.done { background: var(--accent); }
+  .seg.now { background: var(--accent); opacity: .5; }
+
+  .ring { appearance: none; border: 0; background: transparent; padding: 0; width: min(100%, 17rem); margin: 0 auto; display: block; aspect-ratio: 1; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+  .ring svg { display: block; width: 100%; height: 100%; }
+  .track { fill: none; stroke: var(--line); stroke-width: 2; }
+  .bead { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+  .bead.on { fill: var(--accent); stroke: var(--accent); }
+  .halo { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .4; }
+  .cbig { font-family: var(--serif); font-weight: 500; fill: var(--fg); text-anchor: middle; }
+  .cword { font-family: var(--serif); font-weight: 500; fill: var(--fg); text-anchor: middle; }
+  .csmall { font-family: var(--ui); font-size: 13px; fill: var(--muted); text-anchor: middle; letter-spacing: .04em; }
+
+  .mystery { display: grid; gap: 4px; min-height: 5.6rem; align-content: start; }
+  .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+  .mname { margin: 0; font: 500 1.5rem/1.2 var(--serif); text-wrap: balance; }
+  .mref { margin: 0; font-size: 14px; color: var(--muted); }
+
+  .go { width: 100%; min-height: 64px; border: 0; border-radius: 16px; background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 600; }
+  .go:active { transform: scale(.985); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: -8px; }
+  .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--fg); font-size: 15px; font-weight: 500; }
+  .ghost:disabled { opacity: .4; cursor: default; }
+
+  .prayer { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 8px; }
+  .prayer h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .prayer p { margin: 0 0 12px; font: 400 1.18rem/1.55 var(--serif); max-width: 65ch; }
+
+  .foot { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) { .go:active { transform: none; } }
+</style>
+
+</head>
+<body>
+<main class="app" id="app" data-series="joyeux">
+  <header>
+    <p class="date" id="date"></p>
+    <div class="titlerow">
+      <h1 id="title">Mystères joyeux</h1>
+      <span class="today" id="today" hidden>Aujourd’hui</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Série de mystères" id="tabs"></div>
+  <div class="strip" id="strip" aria-hidden="true"></div>
+
+  <button class="ring" id="ring" type="button" aria-label="Perle suivante"></button>
+
+  <section class="mystery" aria-live="polite">
+    <p class="eyebrow" id="eyebrow"></p>
+    <p class="mname" id="mname"></p>
+    <p class="mref" id="mref"></p>
+  </section>
+
+  <button class="go" id="go" type="button">Suivant</button>
+  <div class="row">
+    <button class="ghost" id="prev" type="button">Précédent</button>
+    <button class="ghost" id="reset" type="button">Recommencer</button>
+  </div>
+
+  <section class="prayer" aria-live="polite">
+    <h2 id="ptitle"></h2>
+    <div id="ptext"></div>
+  </section>
+
+  <p class="foot">Prototype · votre avancement est gardé sur cet appareil pour la journée.</p>
+</main>
+
+<script>
+(function () {
+  var P = {
+    signe: ["Au nom du Père, et du Fils, et du Saint-Esprit. Amen."],
+    credo: ["Je crois en Dieu, le Père tout-puissant, créateur du ciel et de la terre. Et en Jésus Christ, son Fils unique, notre Seigneur, qui a été conçu du Saint-Esprit, est né de la Vierge Marie, a souffert sous Ponce Pilate, a été crucifié, est mort et a été enseveli, est descendu aux enfers, le troisième jour est ressuscité des morts, est monté aux cieux, est assis à la droite de Dieu le Père tout-puissant, d’où il viendra juger les vivants et les morts.", "Je crois en l’Esprit Saint, à la sainte Église catholique, à la communion des saints, à la rémission des péchés, à la résurrection de la chair, à la vie éternelle. Amen."],
+    pater: ["Notre Père, qui es aux cieux, que ton nom soit sanctifié, que ton règne vienne, que ta volonté soit faite sur la terre comme au ciel.", "Donne-nous aujourd’hui notre pain de ce jour. Pardonne-nous nos offenses, comme nous pardonnons aussi à ceux qui nous ont offensés. Et ne nous laisse pas entrer en tentation, mais délivre-nous du Mal. Amen."],
+    ave: ["Je vous salue, Marie, pleine de grâce ; le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes, et Jésus, le fruit de vos entrailles, est béni.", "Sainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l’heure de notre mort. Amen."],
+    gloire: ["Gloire au Père, et au Fils, et au Saint-Esprit, comme il était au commencement, maintenant et toujours, et dans les siècles des siècles. Amen."],
+    fatima: "Ô mon Jésus, pardonnez-nous nos péchés, préservez-nous du feu de l’enfer, conduisez au Ciel toutes les âmes, surtout celles qui ont le plus besoin de votre miséricorde."
+  };
+
+  var SERIES = {
+    joyeux: { label: "Joyeux", days: "lun · sam", m: [
+      ["L’Annonciation", "Lc 1, 26-38"], ["La Visitation", "Lc 1, 39-56"], ["La Nativité", "Lc 2, 1-20"],
+      ["La Présentation de Jésus au Temple", "Lc 2, 22-35"], ["Jésus retrouvé au Temple", "Lc 2, 41-52"]] },
+    lumineux: { label: "Lumineux", days: "jeu", m: [
+      ["Le Baptême de Jésus", "Mt 3, 13-17"], ["Les noces de Cana", "Jn 2, 1-12"], ["L’annonce du Royaume", "Mc 1, 14-15"],
+      ["La Transfiguration", "Lc 9, 28-36"], ["L’institution de l’Eucharistie", "Lc 22, 14-20"]] },
+    douloureux: { label: "Douloureux", days: "mar · ven", m: [
+      ["L’agonie à Gethsémani", "Mt 26, 36-46"], ["La flagellation", "Jn 19, 1"], ["Le couronnement d’épines", "Mt 27, 27-31"],
+      ["Le portement de la Croix", "Jn 19, 17"], ["La crucifixion", "Lc 23, 33-46"]] },
+    glorieux: { label: "Glorieux", days: "mer · dim", m: [
+      ["La Résurrection", "Mt 28, 1-10"], ["L’Ascension", "Ac 1, 6-11"], ["La Pentecôte", "Ac 2, 1-13"],
+      ["L’Assomption de Marie", ""], ["Le couronnement de Marie", ""]] }
+  };
+  var ORDER = ["joyeux", "lumineux", "douloureux", "glorieux"];
+  var BY_DAY = ["glorieux", "joyeux", "douloureux", "glorieux", "lumineux", "douloureux", "joyeux"];
+  var ORD = ["1er", "2e", "3e", "4e", "5e"];
+  var INTRO_AVE = ["Pour la foi", "Pour l’espérance", "Pour la charité"];
+
+  function buildSteps() {
+    var s = [];
+    s.push({ kind: "signe", title: "Signe de croix", text: P.signe, d: -1, n: 3, filled: 0, center: "Signe de croix" });
+    s.push({ kind: "credo", title: "Symbole des apôtres", text: P.credo, d: -1, n: 3, filled: 0, center: "Credo" });
+    s.push({ kind: "pater", title: "Notre Père", text: P.pater, d: -1, n: 3, filled: 0, center: "Notre Père" });
+    var k, d;
+    for (k = 1; k <= 3; k++) s.push({ kind: "ave", title: "Je vous salue Marie", text: P.ave, d: -1, n: 3, filled: k, k: k });
+    s.push({ kind: "gloire", title: "Gloire au Père", text: P.gloire, d: -1, n: 3, filled: 3, center: "Gloire au Père" });
+    for (d = 0; d < 5; d++) {
+      s.push({ kind: "pater", title: "Notre Père", text: P.pater, d: d, n: 10, filled: 0, center: "Notre Père" });
+      for (k = 1; k <= 10; k++) s.push({ kind: "ave", title: "Je vous salue Marie", text: P.ave, d: d, n: 10, filled: k, k: k });
+      s.push({ kind: "gloire", title: "Gloire au Père", text: P.gloire.concat([P.fatima]), d: d, n: 10, filled: 10, center: "Gloire au Père" });
+    }
+    s.push({ kind: "fin", title: "Signe de croix", text: P.signe, d: -2, n: 10, filled: 10, center: "Amen" });
+    return s;
+  }
+  var steps = buildSteps();
+  var last = steps.length - 1;
+
+  var KEY = "chapelet-numerique";
+  function todayKey() { var t = new Date(); return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate(); }
+  function load() {
+    try {
+      var r = JSON.parse(localStorage.getItem(KEY));
+      if (r && r.date === todayKey() && SERIES[r.series] && r.i >= 0 && r.i <= last) return r;
+    } catch (e) {}
+    return null;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ date: todayKey(), series: state.series, i: state.i })); } catch (e) {}
+  }
+
+  var todaySeries = BY_DAY[new Date().getDay()];
+  var saved = load();
+  var state = saved ? { series: saved.series, i: saved.i } : { series: todaySeries, i: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  var app = $("app"), tabsEl = $("tabs"), stripEl = $("strip"), ringEl = $("ring");
+
+  $("date").textContent = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+
+  ORDER.forEach(function (key) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tab"; b.setAttribute("role", "tab"); b.dataset.key = key;
+    b.innerHTML = SERIES[key].label + "<small>" + SERIES[key].days + "</small>";
+    b.addEventListener("click", function () { state.series = key; state.i = 0; save(); render(); });
+    tabsEl.appendChild(b);
+  });
+  for (var q = 0; q < 5; q++) { var sg = document.createElement("div"); sg.className = "seg"; stripEl.appendChild(sg); }
+
+  function ringSVG(st) {
+    var n = st.n, r = n === 10 ? 10 : 14, R = 102, cx = 130, cy = 130, out = "";
+    out += '<circle class="track" cx="' + cx + '" cy="' + cy + '" r="' + R + '"/>';
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      var x = (cx + R * Math.cos(a)).toFixed(1), y = (cy + R * Math.sin(a)).toFixed(1);
+      var on = i < st.filled, cur = st.kind === "ave" && i === st.filled - 1;
+      if (cur) out += '<circle class="halo" cx="' + x + '" cy="' + y + '" r="' + (r + 6) + '"/>';
+      out += '<circle class="bead' + (on ? " on" : "") + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>';
+    }
+    if (st.kind === "ave") {
+      out += '<text class="cbig" x="130" y="146" font-size="64">' + st.k + '</text>';
+      out += '<text class="csmall" x="130" y="176">sur ' + st.n + '</text>';
+    } else {
+      out += '<text class="cword" x="130" y="136" font-size="22">' + st.center + '</text>';
+      if (st.kind === "pater" && st.d >= 0) out += '<text class="csmall" x="130" y="162">' + ORD[st.d] + ' mystère</text>';
+    }
+    return '<svg viewBox="0 0 260 260" role="img" aria-hidden="true">' + out + '</svg>';
+  }
+
+  function render() {
+    var st = steps[state.i], S = SERIES[state.series];
+    app.dataset.series = state.series;
+    $("title").textContent = "Mystères " + S.label.toLowerCase();
+    $("today").hidden = state.series !== todaySeries;
+
+    Array.prototype.forEach.call(tabsEl.children, function (b) { b.setAttribute("aria-selected", b.dataset.key === state.series ? "true" : "false"); });
+    Array.prototype.forEach.call(stripEl.children, function (sg, i) {
+      var done = st.d === -2 || (st.d >= 0 && i < st.d), now = st.d >= 0 && i === st.d;
+      sg.className = "seg" + (done ? " done" : now ? " now" : "");
+    });
+
+    ringEl.innerHTML = ringSVG(st);
+
+    var eyebrow, name, ref = "";
+    if (st.d >= 0) { eyebrow = ORD[st.d] + " mystère"; name = S.m[st.d][0]; ref = S.m[st.d][1]; }
+    else if (st.d === -2) { eyebrow = "Terminé"; name = "Chapelet achevé"; }
+    else { eyebrow = "Ouverture"; name = st.kind === "ave" ? INTRO_AVE[st.k - 1] : "Pour commencer"; }
+    $("eyebrow").textContent = eyebrow;
+    $("mname").textContent = name;
+    $("mref").textContent = ref; $("mref").hidden = !ref;
+
+    $("ptitle").textContent = st.title;
+    var box = $("ptext"); box.innerHTML = "";
+    st.text.forEach(function (t) { var p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
+
+    $("go").textContent = state.i === last ? "Recommencer" : "Suivant";
+    $("prev").disabled = state.i === 0;
+  }
+
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} }
+  function next() {
+    if (state.i >= last) { state.i = 0; } else { state.i++; }
+    buzz(); save(); render();
+  }
+  function prev() { if (state.i > 0) { state.i--; save(); render(); } }
+
+  $("go").addEventListener("click", next);
+  ringEl.addEventListener("click", next);
+  $("prev").addEventListener("click", prev);
+  $("reset").addEventListener("click", function () { state.i = 0; save(); render(); });
+
+  render();
+})();
+</script>
+<script>if("serviceWorker"in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
